@@ -836,20 +836,27 @@ const amazonUrl=b=>b.url||`https://www.amazon.es/s?k=${encodeURIComponent(b.t+' 
 const COVER_KEY='sentir_covers_v2';
 let COVERS={}; try{ COVERS=JSON.parse(localStorage.getItem(COVER_KEY)||'{}'); }catch(e){}
 const coverLoading={};
+// Cola de portadas: pocas peticiones a la vez para que Open Library no las rechace
+const coverQueue=[]; let coverActive=0;
 function loadCover(i){
-  const b=BOOKS[i], k=b.t; if(b.cover){ COVERS[k]=b.cover; return; } if(k in COVERS||coverLoading[k]) return; coverLoading[k]=1;
-  const author=b.a.split(' y ')[0];
-  const queries=[`${b.t} ${author}`].concat(b.en?[`${b.en} ${author}`]:[]);   // primero la edición en castellano
-  const tryQ=n=>{
-    if(n>=queries.length){ COVERS[k]=null; return; }
-    fetch(`https://openlibrary.org/search.json?q=${encodeURIComponent(queries[n])}&limit=5&fields=cover_i`).then(r=>r.json()).then(j=>{
-      const d=(j.docs||[]).find(x=>x.cover_i); if(!d) return tryQ(n+1);
-      COVERS[k]=`https://covers.openlibrary.org/b/id/${d.cover_i}-M.jpg`;
-      try{ localStorage.setItem(COVER_KEY,JSON.stringify(COVERS)); }catch(e){}
-      document.querySelectorAll(`[data-book="${i}"]`).forEach(el=>el.insertAdjacentHTML('beforeend',`<img src="${COVERS[k]}" alt="" onerror="this.remove()">`));
-    }).catch(()=>{ delete coverLoading[k]; });
-  };
-  tryQ(0);
+  const b=BOOKS[i], k=b.t; if(b.cover){ COVERS[k]=b.cover; return; } if(k in COVERS||coverLoading[k]) return;
+  coverLoading[k]=1; coverQueue.push(i); pumpCovers();
+}
+function pumpCovers(){
+  while(coverActive<2&&coverQueue.length){ coverActive++; fetchCover(coverQueue.shift(),0,0); }
+}
+function fetchCover(i,n,attempt){
+  const b=BOOKS[i], k=b.t, author=b.a.split(' y ')[0];
+  const queries=[`${b.t} ${author}`].concat(b.en?[`${b.en} ${author}`]:[]);
+  const done=()=>{ coverActive--; pumpCovers(); };
+  if(n>=queries.length){ COVERS[k]=null; try{ localStorage.setItem(COVER_KEY,JSON.stringify(COVERS)); }catch(e){} return done(); }
+  fetch(`https://openlibrary.org/search.json?q=${encodeURIComponent(queries[n])}&limit=5&fields=cover_i`).then(r=>{ if(!r.ok) throw r.status; return r.json(); }).then(j=>{
+    const d=(j.docs||[]).find(x=>x.cover_i); if(!d) return fetchCover(i,n+1,0);
+    COVERS[k]=`https://covers.openlibrary.org/b/id/${d.cover_i}-M.jpg`;
+    try{ localStorage.setItem(COVER_KEY,JSON.stringify(COVERS)); }catch(e){}
+    document.querySelectorAll(`[data-book="${i}"]`).forEach(el=>{ if(!el.querySelector('img')) el.insertAdjacentHTML('beforeend',`<img src="${COVERS[k]}" alt="" onerror="this.remove()">`); });
+    done();
+  }).catch(()=>{ if(attempt<3) setTimeout(()=>fetchCover(i,n,attempt+1),1500*(attempt+1)); else { delete coverLoading[k]; done(); } });
 }
 const EPISODES=[
   {n:3,t:'Habitar tu propia luz, un Retiro Somático en la Isla Mauricio',dur:'',url:''}
