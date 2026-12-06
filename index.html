@@ -225,6 +225,29 @@ a.contact{color:inherit;text-decoration:none}
 :root[data-theme="dark"] .m3.miss .m3s{color:var(--ambar)}
 :root[data-theme="dark"] .overlay{background:rgba(0,0,0,.6)}
 :root[data-theme="dark"] .card img[alt="SenVal Consulting"]{background:#fff;border-radius:10px;padding:6px}
+
+/* ---- Pantallas más bajas (p. ej. Samsung S25 FE): Hoy compacto para que quepa sin scroll ---- */
+.fit1 .hero{padding:16px 22px 4px}
+.fit1 .hero h1{font-size:26px}
+.fit1 .hero .mt16{margin-top:10px}
+.fit1 .focus{padding:18px 20px;margin-top:4px}
+.fit1 .focus .fic{width:54px;height:54px;font-size:25px}
+.fit1 .focus h2{font-size:22px}
+.fit1 .focus .mt12{margin-top:8px}
+.fit1 .focus .mt24{margin-top:14px}
+.fit1 .focus .btn{padding:13px 18px}
+.fit1 .daymap{padding:12px 14px;margin-top:14px}
+.fit1 .steps3{margin-top:8px}
+.fit1 .m3ic{width:36px;height:36px;font-size:16px}
+.fit1 .m3line{margin-bottom:30px}
+.fit1 .daymap .mt12{margin-top:6px}
+.fit1 .quote{padding:14px 10px 0;font-size:15px}
+.fit2 .daymap .hint{display:none}
+.fit2 .focus .fic{width:44px;height:44px;font-size:21px}
+.fit2 .focus .muted.mt8{margin-top:4px}
+.fit2 .hero h1{font-size:24px
+
+}
 </style>
 </head>
 <body>
@@ -511,7 +534,13 @@ function render(){
 // Deja siempre espacio bajo el contenido para la barra inferior, mida lo que mida en cada móvil
 function fitNav(){
   const n=document.querySelector('nav.bottom'), app=$('#app'); if(!app) return;
-  app.style.paddingBottom = n ? (n.getBoundingClientRect().height+32)+'px' : '';
+  app.style.paddingBottom = n ? (n.getBoundingClientRect().height+16)+'px' : '';
+  // En Hoy, compacta el diseño paso a paso solo si no cabe en la pantalla
+  app.classList.remove('fit1','fit2');
+  if(S.view!=='hoy') return;
+  const over=()=>document.documentElement.scrollHeight>window.innerHeight+2;
+  if(over()) app.classList.add('fit1');
+  if(over()) app.classList.add('fit2');
 }
 window.addEventListener('resize',fitNav);
 function nav(){
@@ -586,7 +615,7 @@ function vHoy(){
       const label= ok?'Hecho ✓': state==='now'?'Ahora': state==='miss'?'Recuperar':`A las ${time}`;
       return `<${state==='miss'?`button data-go="${k}"`:'div'} class="m3 ${state}"><span class="m3ic">${MOMENTS[k].ic}</span>
         <span class="m3n">${NAMES[k]}</span><span class="m3s">${label}</span></${state==='miss'?'button':'div'}>`; }).join('<span class="m3line"></span>')}</div>
-    ${ORDER.some((k,i)=>i<ni&&!(d[k]&&d[k].done))?`<p class="small muted mt12 center">Si se te ha pasado algún momento, todavía puedes registrarlo.</p>`:''}</div>`;
+    ${ORDER.some((k,i)=>i<ni&&!(d[k]&&d[k].done))?`<p class="small muted mt12 center hint">Si se te ha pasado algún momento, todavía puedes registrarlo.</p>`:''}</div>`;
   const recs = d.manana&&d.manana.done
     ? `<h3 class="mt32">Tus herramientas de hoy</h3><p class="small muted">Elegidas según cómo empezaste el día.</p>${d.manana.tools.map(id=>toolCard(toolById(id))).join('')}`:'';
   const q=QUOTES[new Date().getDate()%QUOTES.length];
