@@ -863,7 +863,9 @@ function fetchCover(i,n,attempt){
   }).catch(()=>{ if(attempt<3) setTimeout(()=>fetchCover(i,n,attempt+1),1500*(attempt+1)); else { delete coverLoading[k]; done(); } });
 }
 const EPISODES=[
-  {n:3,t:'Habitar tu propia luz, un Retiro Somático en la Isla Mauricio',dur:'',url:''}
+  {n:3,t:'Habitar tu propia luz, un Retiro Somático en la Isla Mauricio',dur:'',url:'https://open.spotify.com/episode/6MfuSIwwL0TXRx8hzIeZhR'},
+  {n:2,t:'Liberarte de la culpa: el peaje de querer llegar a todo',dur:'',url:'https://open.spotify.com/episode/0MOE1Xe9sQw4KY5FX5DlSD'},
+  {n:1,t:'Liderar sin agotarte: la trampa de la sobreexigencia',dur:'',url:'https://open.spotify.com/episode/2ldiSLfj6rsolz17jYiHd4'}
 ];
 const LIBTABS=[['practicas','Prácticas'],['videos','Vídeos'],['podcast','Pódcast'],['libros','Libros']];
 
