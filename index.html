@@ -196,6 +196,10 @@ a.contact{color:inherit;text-decoration:none}
 .welcome3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
 .welcome3 div{background:var(--blanco);border-radius:16px;padding:14px 6px;display:flex;flex-direction:column;align-items:center;gap:2px}
 .welcome3 span{font-size:22px}.welcome3 b{font-size:14px}.welcome3 small{font-size:11px;color:var(--tinta-suave)}
+.spbtn{display:inline-flex;align-items:center;gap:6px;padding:9px 16px;border-radius:999px;background:var(--salvia-soft);color:var(--salvia-dark);font-weight:600;font-size:14px;text-decoration:none}
+.featured{display:flex;gap:14px;align-items:center;padding:18px;border-radius:var(--radio);background:linear-gradient(135deg,#3F6B66,#5B6C52);color:#fff;text-decoration:none;box-shadow:0 8px 22px rgba(56,64,52,.18)}
+.featured b{font-family:var(--serif);font-weight:500;font-size:18px;line-height:1.3}
+.fplay{width:46px;height:46px;border-radius:50%;background:rgba(255,255,255,.22);display:grid;place-items:center;flex:none}
 .fade{animation:fade .45s ease}
 @keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 </style>
@@ -889,14 +893,19 @@ function vBiblioteca(){
       <a class="btn ghost mt24" href="${INSTAGRAM}" target="_blank" rel="noopener" style="text-decoration:none">◎ Ver más en Instagram</a>`;
   }
   if(S.libTab==='podcast'){
+    const sp=`https://open.spotify.com/show/${PODCAST.id}`, [last,...prev]=EPISODES, MAXP=3;
+    const shown=S.allEps?prev:prev.slice(0,MAXP);
+    const epRow=e=>`<a class="tool" href="${e.url||sp}" target="_blank" rel="noopener" style="text-decoration:none;color:inherit">
+        <span class="epn">${e.n}</span><span style="flex:1"><b style="font-weight:600">${esc(e.t)}</b>${e.dur?`<br><span class="meta">${e.dur}</span>`:''}</span><span class="muted">▶</span></a>`;
     body=`<div class="card mt16"><div class="row" style="align-items:flex-start;gap:14px">${mark(56)}
-        <div><h3>${PODCAST.t}</h3><p class="small muted">${PODCAST.sub} · con Sonia Rodrigalvarez</p></div></div>
-        <p class="small mt12">${PODCAST.d}</p></div>
-      <h3 class="mt24">Episodios</h3>
-      ${EPISODES.map(e=>`<a class="tool" href="${e.url||'https://open.spotify.com/show/'+PODCAST.id}" target="_blank" rel="noopener" style="text-decoration:none;color:inherit">
-        <span class="epn">${e.n}</span><span style="flex:1"><b style="font-weight:600">${esc(e.t)}</b><br><span class="meta">${e.dur?e.dur+' · ':''}Escuchar en Spotify</span></span><span class="muted">▶</span></a>`).join('')}
-      <p class="small muted mt12 center">Iremos añadiendo cada episodio nuevo.</p>
-      <a class="btn mt16" href="https://open.spotify.com/show/${PODCAST.id}" target="_blank" rel="noopener" style="text-decoration:none">🎧 Ver todos los episodios en Spotify</a>`;
+        <div style="flex:1"><h3>${PODCAST.t}</h3><p class="small muted">${PODCAST.sub} · con Sonia Rodrigalvarez</p></div></div>
+        <p class="small mt12">${PODCAST.d}</p>
+        <a class="spbtn mt12" href="${sp}" target="_blank" rel="noopener">🎧 Seguir en Spotify ↗</a></div>
+      ${last?`<p class="tiny muted mt24">Último episodio</p>
+        <a class="featured mt8" href="${last.url||sp}" target="_blank" rel="noopener">
+          <span class="fplay">▶</span><span style="flex:1"><span class="small" style="opacity:.85">Episodio ${last.n}</span><br><b>${esc(last.t)}</b></span></a>`:''}
+      ${prev.length?`<p class="tiny muted mt24">Episodios anteriores</p>${shown.map(epRow).join('')}
+        ${prev.length>MAXP?`<button class="linkbtn mt12" data-alleps>${S.allEps?'Ver menos':`Ver los ${prev.length} episodios anteriores`}</button>`:''}`:''}`;
   }
   if(S.libTab==='libros'){
     const ak=S.bookArea||'todas', list=BOOKS.map((b,i)=>[b,i]).filter(([b])=>ak==='todas'||b.ar.includes(ak));
@@ -1143,6 +1152,7 @@ function bind(){
     if(k==='note'){ f.main.note=el.value; const nb=document.querySelector('[data-next]'); if(nb) nb.disabled=!(f.main.chips.length||el.value.trim()); }
     else if(k==='park') f.park=el.value; else f.deep[+k.slice(4)]=el.value;
   });
+  document.querySelectorAll('[data-alleps]').forEach(b=>b.onclick=()=>{ S.allEps=!S.allEps; render(); });
   document.querySelectorAll('[data-lib]').forEach(b=>b.onclick=()=>{ S.libTab=b.dataset.lib; render(); });
   document.querySelectorAll('[data-video]').forEach(b=>b.onclick=()=>{ S.sheet=['video',+b.dataset.video]; render(); });
   document.querySelectorAll('[data-barea]').forEach(b=>b.onclick=()=>{ S.bookArea=b.dataset.barea; render(); });
