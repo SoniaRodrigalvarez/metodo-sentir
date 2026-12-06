@@ -236,11 +236,8 @@ a.contact{color:inherit;text-decoration:none}
 .fit1 .focus .mt12{margin-top:8px}
 .fit1 .focus .mt24{margin-top:14px}
 .fit1 .focus .btn{padding:13px 18px}
-.fit1 .daymap{padding:12px 14px;margin-top:14px}
-.fit1 .steps3{margin-top:8px}
-.fit1 .m3ic{width:36px;height:36px;font-size:16px}
-.fit1 .m3line{margin-bottom:30px}
-.fit1 .daymap .mt12{margin-top:6px}
+.fit2 .daymap{padding:12px 14px;margin-top:14px}
+.fit2 .daymap .mt12{margin-top:6px}
 .fit1 .quote{padding:14px 10px 0;font-size:15px}
 .fit2 .daymap .hint{display:none}
 .fit2 .focus .fic{width:44px;height:44px;font-size:21px}
@@ -248,6 +245,28 @@ a.contact{color:inherit;text-decoration:none}
 .fit2 .hero h1{font-size:24px
 
 }
+
+/* Tu día en 3 momentos, versión destacada */
+.daymap{padding:18px 16px 16px}
+.dmc{background:var(--blanco);font-weight:600;color:var(--salvia-dark)}
+.dmbar{height:6px;border-radius:6px;background:var(--blanco);overflow:hidden}
+.dmbar span{display:block;height:100%;background:var(--salvia);border-radius:6px;transition:width .6s}
+.steps3{margin-top:16px;align-items:flex-start}
+.m3{width:92px}
+.m3ic{width:58px;height:58px;font-size:25px;border-width:2.5px}
+.m3n{font-size:15px;margin-top:4px}
+.m3t{font-size:12px;color:var(--tinta-suave);letter-spacing:.3px}
+.m3s{font-size:13px;margin-top:2px}
+.m3line{margin-top:29px;margin-bottom:0;align-self:flex-start;height:2px;min-width:14px;background:var(--line)}
+.m3.now .m3ic{border-width:3px;box-shadow:0 0 0 6px var(--salvia-soft)}
+/* Hoy ocupa toda la pantalla: la frase queda abajo y el resto se reparte */
+.hoywrap{display:flex;flex-direction:column}
+.hoywrap .quote{margin-top:auto}
+.fit2 .m3ic{width:42px;height:42px;font-size:18px}
+.fit2 .m3line{margin-top:21px}
+.fit2 .steps3{margin-top:10px}
+.fit2 .daymap{padding:12px 14px}
+.fit2 .m3t{display:none}
 </style>
 </head>
 <body>
@@ -535,12 +554,15 @@ function render(){
 function fitNav(){
   const n=document.querySelector('nav.bottom'), app=$('#app'); if(!app) return;
   app.style.paddingBottom = n ? (n.getBoundingClientRect().height+16)+'px' : '';
-  // En Hoy, compacta el diseño paso a paso solo si no cabe en la pantalla
   app.classList.remove('fit1','fit2');
   if(S.view!=='hoy') return;
+  const w=document.querySelector('.hoywrap'), hero=document.querySelector('.hero');
+  if(w) w.style.minHeight='';
+  // Compacta paso a paso solo si el contenido no cabe; después reparte el espacio sobrante
   const over=()=>document.documentElement.scrollHeight>window.innerHeight+2;
   if(over()) app.classList.add('fit1');
   if(over()) app.classList.add('fit2');
+  if(w&&hero) w.style.minHeight=Math.max(0,window.innerHeight-hero.getBoundingClientRect().height-parseFloat(app.style.paddingBottom||0))+'px';
 }
 window.addEventListener('resize',fitNav);
 function nav(){
@@ -609,12 +631,15 @@ function vHoy(){
   // Los 3 momentos del día: hecho, ahora, pendiente o para recuperar
   const ORDER=['manana','mediodia','noche'], ni=ORDER.indexOf(now);
   const NAMES={manana:'Mañana',mediodia:'Mediodía',noche:'Noche'};
-  const missed = `<div class="daymap mt24"><p class="tiny muted">Tu día en 3 momentos</p>
+  const doneN=ORDER.filter(k=>d[k]&&d[k].done).length;
+  const missed = `<div class="daymap mt24">
+    <div class="row between"><p class="tiny muted">Tu día en 3 momentos</p><span class="pill dmc">${doneN} de 3</span></div>
+    <div class="dmbar mt8"><span style="width:${doneN/3*100}%"></span></div>
     <div class="steps3">${ORDER.map((k,i)=>{ const ok=d[k]&&d[k].done, time=st[MOMENTS[k].set];
       const state= ok?'ok': i===ni?'now': i<ni?'miss':'next';
-      const label= ok?'Hecho ✓': state==='now'?'Ahora': state==='miss'?'Recuperar':`A las ${time}`;
+      const label= ok?'Hecho ✓': state==='now'?'Ahora': state==='miss'?'Recuperar':'Pendiente';
       return `<${state==='miss'?`button data-go="${k}"`:'div'} class="m3 ${state}"><span class="m3ic">${MOMENTS[k].ic}</span>
-        <span class="m3n">${NAMES[k]}</span><span class="m3s">${label}</span></${state==='miss'?'button':'div'}>`; }).join('<span class="m3line"></span>')}</div>
+        <span class="m3n">${NAMES[k]}</span><span class="m3t">${time}</span><span class="m3s">${label}</span></${state==='miss'?'button':'div'}>`; }).join('<span class="m3line"></span>')}</div>
     ${ORDER.some((k,i)=>i<ni&&!(d[k]&&d[k].done))?`<p class="small muted mt12 center hint">Si se te ha pasado algún momento, todavía puedes registrarlo.</p>`:''}</div>`;
   const recs = d.manana&&d.manana.done
     ? `<h3 class="mt32">Tus herramientas de hoy</h3><p class="small muted">Elegidas según cómo empezaste el día.</p>${d.manana.tools.map(id=>toolCard(toolById(id))).join('')}`:'';
@@ -627,7 +652,7 @@ function vHoy(){
       <div class="row between"><p class="tiny muted">${esc(fecha)}</p><span>${mark(36)}</span></div>
       <h1 class="mt8">${saludo}, ${esc(DB.profile.name)}</h1>${estado}
     </div>
-    <div class="wrap" style="padding-top:8px">
+    <div class="wrap hoywrap" style="padding-top:8px">
       ${hero}${missed}${parked}${recs}
       <p class="quote">«${q}»</p>
     </div>`;
