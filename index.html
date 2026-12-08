@@ -548,7 +548,11 @@ const LOTUS='data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvM
 const AUDIOS={
   manana_bienvenida:[1,2,3].map(i=>`audios/manana_bienvenida_v${i}.mp3`),
   mediodia_respiracion:[1,2,3].map(i=>`audios/mediodia_respiracion_v${i}.mp3`),
-  mediodia_escaneo:[1,2,3].map(i=>`audios/mediodia_escaneo_v${i}.mp3`)
+  mediodia_escaneo:[1,2,3].map(i=>`audios/mediodia_escaneo_v${i}.mp3`),
+  noche_respiraciones:[1,2,3].map(i=>`audios/noche_respiraciones_v${i}.mp3`),
+  noche_cierre:[1,2,3].map(i=>`audios/noche_cierre_v${i}.mp3`),
+  practica_anclaje:[1,2,3].map(i=>`audios/practica_anclaje_v${i}.mp3`),
+  practica_hombros:[1,2,3].map(i=>`audios/practica_hombros_v${i}.mp3`)
 };
 let actx=null, srcNode=null; const decoded={};
 function audioFor(key){ const l=AUDIOS[key]; if(!l) return null; const doy=Math.floor((new Date()-new Date(new Date().getFullYear(),0,0))/864e5); return l[doy%l.length]; }
@@ -859,6 +863,7 @@ function vNoche(){
       <button class="btn mt16" data-next>Empezar la reflexión</button></div>`;
   if(f.step===N+1) return `${stepHead('Reflexión · 1 de 3',0,3)}
       <h2 class="mt8 center">Antes de mirar tu día, tres respiraciones</h2>
+      <div class="mt16">${audioBtn('noche_respiraciones','Respira con Sonia')}</div>
       <div class="breath"><div class="circle" id="circle"></div><div class="lbl" id="blbl">Llega aquí</div></div>
       <button class="btn ghost mt24" data-next id="breathNext">Saltar</button></div>`;
   if(f.step===N+2){
@@ -897,6 +902,7 @@ function vNoche(){
         <div class="col"><p class="tiny muted">Noche</p><p class="num">${f.result.pct}%</p><span class="dot" style="background:${L.c};width:14px;height:14px"></span></div></div>`:''}
       ${f.emotion?`<p class="mt24"><span class="pill" style="font-size:14px">Hoy: ${f.emotion.toLowerCase()}</span></p>`:''}
       ${f.park.trim()?`<p class="small muted mt12">Aparcado hasta mañana: «${esc(f.park.trim())}»</p>`:''}
+      <div class="mt24">${audioBtn('noche_cierre','Cierra el día con Sonia')}</div>
       <p class="muted mt24">Buenas noches, ${esc(DB.profile.name)}.</p>
       <button class="btn mt32" data-go="hoy">Hasta mañana</button></div>`;
 }
@@ -1104,10 +1110,10 @@ function vTool(){
     <ol class="steps">${t.steps.map(s=>`<li>${s}</li>`).join('')}</ol>
     ${t.input?`<textarea id="toolNote" placeholder="${t.input}">${esc(note)}</textarea>`:''}
     <div class="row mt24">
-      <button class="btn ghost" id="listen">${I.escuchar} Escuchar guía</button>
+      ${AUDIOS['practica_'+t.id]?'':`<button class="btn ghost" id="listen">${I.escuchar} Escuchar guía</button>`}
       <button class="btn ghost" id="timer">${I.reloj} ${t.d} min</button>
     </div>
-    <p class="small muted mt8 center">La guía de voz es provisional: se sustituirá por los audios grabados del método.</p>
+    ${AUDIOS['practica_'+t.id]?`<div class="mt16">${audioBtn('practica_'+t.id,'Practica con Sonia')}</div>`:`<p class="small muted mt8 center">La guía de voz es provisional: se sustituirá por los audios grabados del método.</p>`}
     <button class="btn mt16" id="toolDone">Lo he hecho</button>
   </div>`;
 }
