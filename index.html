@@ -957,7 +957,52 @@ const BOOK_AREAS=[
   {k:'abundancia',n:'Abundancia y libertad financiera',c:'#C29548',obj:'Transformar la relación con el dinero, desarrollar educación financiera y fomentar la independencia económica.'},
   {k:'habitos',n:'Hábitos y crecimiento personal',c:'#8C7A5B',obj:'Transformar los aprendizajes en acciones, crear hábitos sostenibles y vivir alineada con tus objetivos.'}
 ];
-const B=(t,a,ar,en)=>({t,a,ar,en,why:'[Por qué lo recomiendas, en una o dos frases]',url:''});
+// Por qué lo recomienda Sonia (una frase por libro, por título)
+const WHY={
+'Los cuatro acuerdos':'Cuatro compromisos sencillos que te ayudan a dejar de tomarte las cosas como algo personal y a liberarte de juicios que te pesan.',
+'La biología de la creencia':'Te muestra cómo tus creencias influyen en tu cuerpo y tu biología, y por qué cambiarlas cambia tu vida.',
+'Mindset: La actitud del éxito':'Para pasar de una mentalidad fija a una de crecimiento y ver cada error como una oportunidad de aprender.',
+'Deja de ser tú':'Te ayuda a romper los patrones automáticos de pensamiento y emoción para crear una versión nueva de ti.',
+'Reinventarse':'Una guía cercana para cuestionar tus límites mentales y atreverte a transformarte desde dentro.',
+'El poder del ahora':'Te enseña a salir del ruido mental y a habitar el presente, el único lugar donde puedes cambiar algo.',
+'El hombre en busca de sentido':'Un recordatorio poderoso de que siempre puedes elegir cómo responder, incluso en las circunstancias más difíciles.',
+'La trampa de la felicidad':'Te ayuda a dejar de luchar contra tus pensamientos y emociones difíciles y a vivir según tus valores.',
+'Inteligencia emocional':'La base para entender tus emociones y las de los demás, y gestionarlas con más conciencia.',
+'Agilidad emocional':'Para relacionarte con tus emociones con curiosidad en lugar de quedarte atrapada en ellas.',
+'Permiso para sentir':'Te da permiso y herramientas para nombrar lo que sientes, el primer paso para regularlo.',
+'Burnout':'Explica por qué el estrés se queda en el cuerpo y cómo cerrar el ciclo, especialmente pensado para mujeres.',
+'Respira':'Descubrirás que cambiar tu forma de respirar es una de las herramientas más sencillas para calmar tu sistema nervioso.',
+'Mindfulness en la vida cotidiana':'Una puerta amable a la atención plena para traer calma y presencia a tu día a día.',
+'Cuando el cuerpo dice no':'Te ayuda a entender cómo las emociones que reprimes acaban expresándose en el cuerpo.',
+'La teoría polivagal en terapia':'Para comprender a fondo cómo funciona tu sistema nervioso y por qué reaccionas como reaccionas.',
+'Anclados':'Prácticas sencillas basadas en la teoría polivagal para volver a sentirte segura y en calma.',
+'Mujeres que corren con los lobos':'Un viaje a través de cuentos para reconectar con tu fuerza instintiva y tu esencia femenina.',
+'Los dones de la imperfección':'Te invita a soltar el perfeccionismo y a aceptarte tal y como eres, con todo tu valor.',
+'El poder de ser vulnerable':'Muestra que la vulnerabilidad no es debilidad, sino el origen del coraje y la conexión auténtica.',
+'Cuestión de límites':'Una guía práctica para poner límites sanos sin culpa y proteger tu energía.',
+'El síndrome de la impostora':'Para reconocer esa voz que te dice que no eres suficiente y empezar a ocupar tu lugar con confianza.',
+'Amar o depender':'Te ayuda a construir relaciones desde la libertad y el amor propio, no desde la necesidad.',
+'El camino del artista':'Un programa para desbloquear tu creatividad y reconectar con lo que de verdad quieres crear.',
+'El monje que vendió su Ferrari':'Una fábula inspiradora sobre vivir con propósito, equilibrio y liderazgo personal.',
+'Los 7 hábitos de la gente altamente efectiva':'Un clásico para liderarte primero a ti misma y después a los demás desde tus principios.',
+'Vayamos adelante':'Anima a las mujeres a sentarse a la mesa, alzar la voz y no limitar su ambición profesional.',
+'El mito del emprendedor':'Imprescindible para dejar de trabajar en tu negocio y empezar a trabajar en él con sistemas.',
+'Vendes o vendes':'Te ayuda a perder el miedo a vender y a entender que vender es servir a quien te necesita.',
+'Esencialismo':'Para aprender a decir no a lo que no importa y poner tu energía en lo que de verdad suma.',
+'Nunca dividas la diferencia':'Técnicas de negociación muy prácticas para comunicarte con seguridad y defender lo que vales.',
+'Empieza con el porqué':'Te ayuda a conectar con tu propósito para liderar y comunicar desde lo que te mueve.',
+'Los secretos de la mente millonaria':'Para descubrir tu programación sobre el dinero y transformar las creencias que te limitan.',
+'La psicología del dinero':'Muestra que gestionar bien el dinero tiene más que ver con el comportamiento que con los números.',
+'Mujer millonaria':'Una guía pensada para mujeres que quieren tomar las riendas de sus finanzas y ganar independencia.',
+'Piense y hágase rico':'Un clásico sobre el poder del deseo, la fe y la persistencia para alcanzar tus metas.',
+'Padre rico, padre pobre':'Te abre los ojos a la educación financiera básica que no nos enseñaron en el colegio.',
+'El código del dinero':'Para revisar tu relación emocional con el dinero y abrirte a la prosperidad.',
+'Hábitos atómicos':'Te enseña a lograr grandes cambios a través de pequeñas mejoras diarias y sostenibles.',
+'El poder de los hábitos':'Explica cómo funcionan los hábitos para que puedas cambiar los que no te sirven.',
+'El arte de no amargarse la vida':'Herramientas sencillas para dejar de dramatizar y vivir con más serenidad.',
+'La ventaja de la felicidad':'Demuestra que la felicidad no es el resultado del éxito, sino lo que lo hace posible.'
+};
+const B=(t,a,ar,en)=>({t,a,ar,en,why:WHY[t]||'',url:''});
 const BOOKS=[
   B('Los cuatro acuerdos','Don Miguel Ruiz',['mentalidad'],'The Four Agreements'),
   B('La biología de la creencia','Bruce Lipton',['mentalidad'],'The Biology of Belief'),
