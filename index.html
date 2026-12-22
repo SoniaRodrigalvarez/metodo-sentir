@@ -137,6 +137,19 @@ details.note .qq{font-size:13px;color:var(--tinta-suave);margin-top:12px}
 .updbar.show{display:flex}
 .updbar span{overflow:hidden;text-overflow:ellipsis;min-width:0}
 .updbar button{border:0;border-radius:999px;padding:8px 14px;background:var(--salvia);color:var(--on-accent);font:inherit;font-weight:600;cursor:pointer;flex-shrink:0;white-space:nowrap}
+.newdot{width:9px;height:9px;border-radius:50%;background:var(--rojo);display:inline-block}
+nav.bottom button{position:relative}
+nav.bottom .newdot{position:absolute;top:4px;left:calc(50% + 9px)}
+.seg .newdot{width:7px;height:7px;margin-left:4px;vertical-align:2px}
+.newtag{display:inline-block;padding:1px 8px;border-radius:999px;background:var(--rojo);color:#fff;font-family:var(--sans);font-size:11px;font-weight:600;line-height:1.6;vertical-align:1px}
+.vposter .newtag{position:absolute;left:8px;top:8px}
+.book .newtag{position:absolute;right:6px;top:6px;z-index:1}
+.libnew{display:flex;align-items:center;gap:12px;width:100%;text-align:left;margin-top:8px;margin-bottom:12px;padding:12px 14px;border-radius:16px;background:var(--salvia-soft);color:var(--tinta)}
+.libnew .lni{color:var(--salvia-dark);display:grid;place-items:center;font-size:22px;flex:none}
+.libnew .lni svg{width:24px;height:24px}
+.libnew .lnt{flex:1;min-width:0}
+.libnew .lnt b{display:block;font-weight:600;font-size:14px}
+.libnew .lnt small{display:block;font-size:13px;color:var(--tinta-suave);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
 .hero{background:linear-gradient(180deg,var(--salvia-soft),var(--crema));padding:28px 22px 8px}
 .quote{font-family:var(--serif);font-style:italic;color:var(--tinta-suave);text-align:center;padding:28px 10px 0;font-size:17px}
@@ -599,10 +612,10 @@ const ICONS = {
 };
 
 /* ===================== ESTADO Y NAVEGACIÓN ===================== */
-let S = {view: DB.profile? 'hoy':'welcome', flow:null, tool:null, from:'hoy', filterP:'todas', filterD:0, range:7};
+let S = {view: DB.profile? 'hoy':'welcome', flow:null, tool:null, from:'hoy', fresh:{}, filterP:'todas', filterD:0, range:7};
 let timers=[];
 function clearTimers(){ timers.forEach(clearTimeout); timers=[]; }
-function go(view,extra={}){ S.sheet=null; clearTimers(); stopSpeak(); stopAudio(); Object.assign(S,{view},extra); render(); window.scrollTo(0,0); }
+function go(view,extra={}){ S.sheet=null; S.fresh={}; clearTimers(); stopSpeak(); stopAudio(); Object.assign(S,{view},extra); render(); window.scrollTo(0,0); }
 
 function render(){
   const app=$('#app');
@@ -628,7 +641,7 @@ function fitNav(){
 window.addEventListener('resize',fitNav);
 function nav(){
   const items=[['hoy','Hoy'],['biblioteca','Biblioteca'],['registro','Registro'],['conoce','Conóceme'],['ajustes','Ajustes']];
-  return `<nav class="bottom">${items.map(([k,n])=>`<button data-go="${k}" class="${S.view===k?'on':''}">${ICONS[k]}${n}</button>`).join('')}</nav>`;
+  return `<nav class="bottom">${items.map(([k,n])=>`<button data-go="${k}" class="${S.view===k?'on':''}">${ICONS[k]}${n}${k==='biblioteca'&&LIBTABS.some(([t])=>libNew(t).length)?'<span class="newdot" role="img" aria-label="Hay contenido nuevo"></span>':''}</button>`).join('')}</nav>`;
 }
 function topbar(steps,cur,backTo='hoy'){
   return `<div class="topbar"><button class="back" data-go="${backTo}" aria-label="Volver">${I.atras}</button>
@@ -714,7 +727,7 @@ function vHoy(){
       <h1 class="mt8">${saludo}, ${esc(DB.profile.name)}</h1>${estado}
     </div>
     <div class="wrap hoywrap" style="padding-top:8px">
-      ${hero}${missed}${parked}${recs}
+      ${libNotice()}${hero}${missed}${parked}${recs}
       <p class="quote">«${q}»</p>
     </div>`;
 }
@@ -722,7 +735,7 @@ function toolCard(t){
   const used=day().used.includes(t.id);
   return `<button class="tool" data-tool="${t.id}">
     <span class="bar" style="background:${PILLARS[t.p].c}"></span>
-    <span style="flex:1"><b style="font-weight:600">${t.t}</b><br><span class="meta">${PILLARS[t.p].n} · ${t.d} min</span></span>
+    <span style="flex:1"><b style="font-weight:600">${t.t}</b> ${newTag('practicas',t)}<br><span class="meta">${PILLARS[t.p].n} · ${t.d} min</span></span>
     ${used?'<span class="used">Hecha ✓</span>':'<span class="muted">›</span>'}</button>`;
 }
 
@@ -1080,15 +1093,36 @@ function fetchCover(i,n,attempt){
   }).catch(()=>{ if(attempt<3) setTimeout(()=>fetchCover(i,n,attempt+1),1500*(attempt+1)); else { delete coverLoading[k]; done(); } });
 }
 const EPISODES=[
+  {n:4,t:'Baila con la vida, especial Navidad',dur:'',url:'',nuevo:'2026-12-22'},
   {n:3,t:'Habitar tu propia luz, un Retiro Somático en la Isla Mauricio',dur:'',url:'https://open.spotify.com/episode/6MfuSIwwL0TXRx8hzIeZhR'},
   {n:2,t:'Liberarte de la culpa: el peaje de querer llegar a todo',dur:'',url:'https://open.spotify.com/episode/0MOE1Xe9sQw4KY5FX5DlSD'},
   {n:1,t:'Liderar sin agotarte: la trampa de la sobreexigencia',dur:'',url:'https://open.spotify.com/episode/2ldiSLfj6rsolz17jYiHd4'}
 ];
 const LIBTABS=[['practicas','Prácticas'],['videos','Vídeos'],['podcast','Pódcast'],['libros','Libros']];
+// Novedades: al publicar algo, añade nuevo:'AAAA-MM-DD' a la práctica, vídeo, episodio o libro.
+// Se avisa en Hoy, en la barra inferior y en su pestaña hasta que se abre esa sección, o como mucho NEW_DAYS días.
+const NEW_DAYS=30;
+const LIB_ITEMS={practicas:TOOLS,videos:VIDEOS,podcast:EPISODES,libros:BOOKS};
+const newId=(tab,x)=>`${tab}:${x.id||x.n||x.t}`;
+const isRecent=x=>!!x.nuevo&&Date.now()-new Date(x.nuevo+'T00:00').getTime()<NEW_DAYS*864e5;
+function libNew(tab){ const seen=DB.libSeen||[]; return LIB_ITEMS[tab].filter(x=>isRecent(x)&&!seen.includes(newId(tab,x))); }
+function markLibSeen(tab){
+  const ids=libNew(tab).map(x=>newId(tab,x)); if(!ids.length) return;
+  S.fresh[tab]=(S.fresh[tab]||[]).concat(ids); // sigue marcado como «Nuevo» mientras se está en la biblioteca
+  DB.libSeen=(DB.libSeen||[]).concat(ids); save();
+}
+const newTag=(tab,x)=>(S.fresh[tab]||[]).includes(newId(tab,x))?'<span class="newtag">Nuevo</span>':'';
+function libNotice(){
+  const ic={practicas:I.hoja,videos:I.play,podcast:I.auriculares,libros:ICONS.biblioteca};
+  return LIBTABS.map(([k,n])=>{ const l=libNew(k); if(!l.length) return '';
+    return `<button class="libnew" data-libnew="${k}"><span class="lni">${ic[k]}</span>
+      <span class="lnt"><b>Nuevo en Biblioteca · ${n}</b><small>${l.length>1?l.length+' novedades':esc(l[0].t)}</small></span><span class="muted">›</span></button>`; }).join('');
+}
 
 function vBiblioteca(){
   S.libTab=S.libTab||'practicas';
-  const tabs=`<div class="seg mt16">${LIBTABS.map(([k,n])=>`<button data-lib="${k}" class="${S.libTab===k?'on':''}">${n}</button>`).join('')}</div>`;
+  markLibSeen(S.libTab);
+  const tabs=`<div class="seg mt16">${LIBTABS.map(([k,n])=>`<button data-lib="${k}" class="${S.libTab===k?'on':''}">${n}${libNew(k).length?'<span class="newdot" role="img" aria-label="Hay contenido nuevo"></span>':''}</button>`).join('')}</div>`;
   let body='';
   if(S.libTab==='practicas'){
     const list=TOOLS.filter(t=>(S.filterP==='todas'||t.p===S.filterP)&&(!S.filterD||t.d===S.filterD));
@@ -1101,7 +1135,7 @@ function vBiblioteca(){
   if(S.libTab==='videos'){
     body=`<p class="muted mt16">Píldoras breves de Sonia para inspirarte y volver a ti.</p>
       <div class="vgrid mt16">${VIDEOS.map((v,i)=>`<button class="vcard" data-video="${i}">
-        <span class="vposter" style="background:linear-gradient(160deg,${PILLARS[v.p].c}cc,${PILLARS[v.p].c})">${v.poster?`<img src="${v.poster}" alt="">`:''}<span class="vplay">${I.play}</span><span class="vdur">${v.dur}</span></span>
+        <span class="vposter" style="background:linear-gradient(160deg,${PILLARS[v.p].c}cc,${PILLARS[v.p].c})">${v.poster?`<img src="${v.poster}" alt="">`:''}<span class="vplay">${I.play}</span><span class="vdur">${v.dur}</span>${newTag('videos',v)}</span>
         <span class="vt">${fill(v.t)}</span><span class="meta">${PILLARS[v.p].n}</span></button>`).join('')}</div>
       <a class="btn ghost mt24" href="${INSTAGRAM}" target="_blank" rel="noopener" style="text-decoration:none">${I.instagram} Ver más en Instagram</a>`;
   }
@@ -1109,14 +1143,14 @@ function vBiblioteca(){
     const sp=`https://open.spotify.com/show/${PODCAST.id}`, [last,...prev]=EPISODES, MAXP=3;
     const shown=S.allEps?prev:prev.slice(0,MAXP);
     const epRow=e=>`<a class="tool" href="${e.url||sp}" target="_blank" rel="noopener" style="text-decoration:none;color:inherit">
-        <span class="epn">${e.n}</span><span style="flex:1"><b style="font-weight:600">${esc(e.t)}</b>${e.dur?`<br><span class="meta">${e.dur}</span>`:''}</span><span class="muted">${I.play}</span></a>`;
+        <span class="epn">${e.n}</span><span style="flex:1"><b style="font-weight:600">${esc(e.t)}</b> ${newTag('podcast',e)}${e.dur?`<br><span class="meta">${e.dur}</span>`:''}</span><span class="muted">${I.play}</span></a>`;
     body=`<div class="card mt16"><div class="row" style="align-items:flex-start;gap:14px">${mark(56)}
         <div style="flex:1"><h3>${PODCAST.t}</h3><p class="small muted">${PODCAST.sub} · con Sonia Rodrigalvarez</p></div></div>
         <p class="small mt12">${PODCAST.d}</p>
         <a class="spbtn mt12" href="${sp}" target="_blank" rel="noopener">${I.auriculares} Seguir en Spotify ${I.externo}</a></div>
       ${last?`<p class="tiny muted mt24">Último episodio</p>
         <a class="featured mt8" href="${last.url||sp}" target="_blank" rel="noopener">
-          <span class="fplay">${I.play}</span><span style="flex:1"><span class="small" style="opacity:.85">Episodio ${last.n}</span><br><b>${esc(last.t)}</b></span></a>`:''}
+          <span class="fplay">${I.play}</span><span style="flex:1"><span class="small" style="opacity:.85">Episodio ${last.n}</span> ${newTag('podcast',last)}<br><b>${esc(last.t)}</b></span></a>`:''}
       ${prev.length?`<p class="tiny muted mt24">Episodios anteriores</p>${shown.map(epRow).join('')}
         ${prev.length>MAXP?`<button class="linkbtn mt12" data-alleps>${S.allEps?'Ver menos':`Ver los ${prev.length} episodios anteriores`}</button>`:''}`:''}`;
   }
@@ -1126,7 +1160,7 @@ function vBiblioteca(){
       <div class="chips scroll mt16"><button class="chip ${ak==='todas'?'on':''}" data-barea="todas">Todas</button>${BOOK_AREAS.map(a=>`<button class="chip ${ak===a.k?'on':''}" data-barea="${a.k}">${a.n}</button>`).join('')}</div>
       ${ak!=='todas'?`<p class="small muted mt12">${areaOf(ak).obj}</p>`:''}
       <div class="bgrid mt16">${list.map(([b,i])=>`<button class="book" data-book="${i}" style="background:${areaOf(b.ar[0]).c}">
-          <span class="bt">${esc(b.t)}</span><span class="ba">${esc(b.a)}</span>${coverOf(b)?`<img src="${coverOf(b)}" alt="" onerror="this.remove()">`:''}</button>`).join('')}</div>
+          <span class="bt">${esc(b.t)}</span><span class="ba">${esc(b.a)}</span>${coverOf(b)?`<img src="${coverOf(b)}" alt="" onerror="this.remove()">`:''}${newTag('libros',b)}</button>`).join('')}</div>
       <p class="small muted mt16 center">${list.length} libros · Como afiliada de Amazon, Sonia puede recibir una pequeña comisión por las compras que se hagan desde estos enlaces.</p>`;
     setTimeout(()=>list.forEach(([b,i])=>{ if(!b.cover) loadCover(i); }),50);
   }
@@ -1348,7 +1382,7 @@ function bind(){
   document.querySelectorAll('[data-range]').forEach(b=>b.onclick=()=>{ S.range=+b.dataset.range; render(); });
 
   const on=(id,ev,fn)=>{ const el=document.getElementById(id); if(el) el[ev]=fn; };
-  on('start','onclick',()=>{ const n=$('#name').value.trim(); if(!n){ toast('Escribe tu nombre para empezar'); return; } DB.profile={name:n,created:Date.now()}; save(); go('hoy'); });
+  on('start','onclick',()=>{ const n=$('#name').value.trim(); if(!n){ toast('Escribe tu nombre para empezar'); return; } DB.profile={name:n,created:Date.now()}; LIBTABS.forEach(([k])=>markLibSeen(k)); save(); go('hoy'); });
   on('name','onkeydown',e=>{ if(e.key==='Enter') $('#start').click(); });
   on('breathStart','onclick',runBreath);
   on('noonDone','onclick',()=>{ const f=S.flow, d=day(); d.mediodia={done:true,zones:f.zones,light:f.light,answers:f.qa,at:Date.now()}; save(); toast('Pausa registrada. Sigue con suavidad.'); go('hoy',{flow:null}); });
@@ -1373,6 +1407,7 @@ function bind(){
   });
   document.querySelectorAll('[data-theme-set]').forEach(b=>b.onclick=()=>{ DB.settings.theme=b.dataset.themeSet; save(); applyTheme(); render(); });
   document.querySelectorAll('[data-alleps]').forEach(b=>b.onclick=()=>{ S.allEps=!S.allEps; render(); });
+  document.querySelectorAll('[data-libnew]').forEach(b=>b.onclick=()=>go('biblioteca',{flow:null,libTab:b.dataset.libnew,filterP:'todas',filterD:0,bookArea:'todas'}));
   document.querySelectorAll('[data-lib]').forEach(b=>b.onclick=()=>{ S.libTab=b.dataset.lib; render(); });
   document.querySelectorAll('[data-video]').forEach(b=>b.onclick=()=>{ S.sheet=['video',+b.dataset.video]; render(); });
   document.querySelectorAll('[data-barea]').forEach(b=>b.onclick=()=>{ S.bookArea=b.dataset.barea; render(); });
