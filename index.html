@@ -502,7 +502,7 @@ const CREATOR = {
   offers:[
     ['Florecer','Proceso de transformación individual para recuperar claridad, energía y coherencia profesional, y convertir el bloqueo emocional en liderazgo consciente.','https://www.metodosentir.com/florecer'],
     ['Acompañamiento 1:1','Coaching individual para tomar decisiones alineadas y crear cambios sostenibles. Empezamos con una primera reunión para ver qué encaja contigo.'],
-    ['Retiros somáticos','Experiencias presenciales y online para parar de verdad y volver al cuerpo. [Próximas fechas]'],
+    ['Retiros somáticos','Experiencias presenciales y online para parar de verdad y volver al cuerpo.'],
     ['Pegaso y organizaciones','Programa de transformación cultural y liderazgo consciente, coaching de equipos y consultoría de bienestar para empresas, con SenVal Consulting.','https://www.metodosentir.com/servicios']
   ],
   contact:[
@@ -543,9 +543,31 @@ setInterval(applyTheme,60000);
 
 const pad=n=>String(n).padStart(2,'0');
 const keyOf=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
-const todayKey=()=>keyOf(new Date());
-const yesterdayKey=()=>{const d=new Date(); d.setDate(d.getDate()-1); return keyOf(d);};
+// El día no cambia a medianoche: hasta las 4:00 (o una hora antes del momento de la mañana) sigue siendo «ayer», para poder cerrarlo
+const dayCut=()=>Math.max(0,Math.min(240,toMin(DB.settings.morning||'08:00')-60));
+const minNow=()=>{const n=new Date(); return n.getHours()*60+n.getMinutes();};
+const isLate=()=>minNow()<dayCut();
+const lateMin=m=>m<dayCut()?m+1440:m; // minutos contados desde el inicio de ese día
+const today=()=>{const d=new Date(); if(isLate()) d.setDate(d.getDate()-1); return d;};
+const todayKey=()=>keyOf(today());
+const yesterdayKey=()=>{const d=today(); d.setDate(d.getDate()-1); return keyOf(d);};
 function day(k=todayKey()){ if(!DB.days[k]) DB.days[k]={used:[],toolNotes:{}}; return DB.days[k]; }
+// Cuestionarios a medias: se guardan aparte para poder continuarlos si la app se recarga o se sale sin terminar
+const DRAFT_KEY='metodo_sentir_borrador', FLOWS=['manana','mediodia','noche'];
+function drafts(){ try{ const x=JSON.parse(localStorage.getItem(DRAFT_KEY)||'{}'); if(x&&x.day===todayKey()&&x.flows) return x.flows; }catch(e){} return {}; }
+function writeDrafts(flows,k=todayKey()){ try{ localStorage.setItem(DRAFT_KEY,JSON.stringify({day:k,flows})); }catch(e){} }
+function getDraft(v){ const f=drafts()[v]; return f&&!(DB.days[todayKey()]?.[v]?.done)?f:null; }
+function clearDraft(v){ const x=drafts(); delete x[v]; writeDrafts(x); }
+function saveDraft(){
+  const f=S.flow, v=S.view; if(!f||!FLOWS.includes(v)||f.day!==todayKey()||DB.days[f.day]?.[v]?.done) return;
+  const started=v==='mediodia'?(f.step>0||f.zones.length):f.answers.length; if(!started) return;
+  const x=drafts(); x[v]=f; writeDrafts(x);
+}
+function openFlow(v,blank){
+  if(S.flow) return S.flow;
+  const f=getDraft(v)||blank; f.day=f.day||todayKey(); f.breathed=false;
+  return S.flow=f;
+}
 function markUsed(id){ const d=day(); if(!d.used.includes(id)) d.used.push(id); save(); }
 
 /* ===================== UTILIDADES ===================== */
@@ -622,6 +644,7 @@ function render(){
   const views={welcome:vWelcome,hoy:vHoy,manana:vManana,mediodia:vMediodia,noche:vNoche,biblioteca:vBiblioteca,tool:vTool,registro:vRegistro,conoce:vConoce,ajustes:vAjustes};
   app.innerHTML = `<div class="fade">${views[S.view]()}</div>` + (['hoy','biblioteca','registro','conoce','ajustes'].includes(S.view)? nav():'');
   bind();
+  saveDraft();
   fitNav();
 }
 // Deja siempre espacio bajo el contenido para la barra inferior, mida lo que mida en cada móvil
@@ -639,6 +662,7 @@ function fitNav(){
   if(w&&hero) w.style.minHeight=Math.max(0,window.innerHeight-hero.getBoundingClientRect().height-parseFloat(app.style.paddingBottom||0))+'px';
 }
 window.addEventListener('resize',fitNav);
+document.addEventListener('input',saveDraft);
 function nav(){
   const items=[['hoy','Hoy'],['biblioteca','Biblioteca'],['registro','Registro'],['conoce','Conóceme'],['ajustes','Ajustes']];
   return `<nav class="bottom">${items.map(([k,n])=>`<button data-go="${k}" class="${S.view===k?'on':''}">${ICONS[k]}${n}${k==='biblioteca'&&LIBTABS.some(([t])=>libNew(t).length)?'<span class="newdot" role="img" aria-label="Hay contenido nuevo"></span>':''}</button>`).join('')}</nav>`;
@@ -664,15 +688,15 @@ function vWelcome(){
     <div class="card mt32" style="text-align:left">
       <label class="q" style="margin-top:0" for="name">¿Cómo quieres que te llame?</label>
       <input id="name" type="text" placeholder="Tu nombre" autocomplete="given-name">
-      <p class="small muted mt12">En esta versión de prueba tus datos se guardan solo en este dispositivo.</p>
+      <p class="small muted mt12">Tus datos se guardan solo en este dispositivo.</p>
     </div>
     <button class="btn mt24" id="start">Empezar</button>
   </div>`;
 }
 
 function currentMoment(){
-  const now=new Date(), m=now.getHours()*60+now.getMinutes(), st=DB.settings;
-  if(m>=toMin(st.night)-60) return 'noche';
+  const m=lateMin(minNow()), st=DB.settings;
+  if(m>=lateMin(toMin(st.night))-60) return 'noche';
   if(m>=toMin(st.noon)-30) return 'mediodia';
   return 'manana';
 }
@@ -682,9 +706,9 @@ const MOMENTS={
   noche:{ic:I.luna,t:'Cierre del día',sub:'Mide cómo terminas y suelta el día',dur:'2 min',cta:'Cerrar mi día',set:'night'}
 };
 function vHoy(){
-  const d=day(), h=new Date().getHours();
-  const saludo = h<14?'Buenos días':h<21?'Buenas tardes':'Buenas noches';
-  const fecha = new Date().toLocaleDateString('es-ES',{weekday:'long',day:'numeric',month:'long'});
+  const d=day(), h=new Date().getHours(), late=isLate();
+  const saludo = late?'Buenas noches':h<14?'Buenos días':h<21?'Buenas tardes':'Buenas noches';
+  const fecha = today().toLocaleDateString('es-ES',{weekday:'long',day:'numeric',month:'long'});
   const now=currentMoment(), M=MOMENTS[now], done=d[now]&&d[now].done, st=DB.settings;
   let estado='';
   if(d.manana&&d.manana.done){
@@ -695,13 +719,13 @@ function vHoy(){
       <span class="pill">${I.bateria} ${battPct(d.noche&&d.noche.done?d.noche:d.manana)}%</span></div>`;
   }
   // Un único momento visible: el que toca ahora
-  const next={manana:`Tu pausa consciente te espera a las ${st.noon}.`,mediodia:`Te espero a las ${st.night} para cerrar el día.`,noche:`Descansa. Nos vemos mañana a las ${st.morning}.`}[now];
+  const next={manana:`Tu pausa consciente te espera a las ${st.noon}.`,mediodia:`Te espero a las ${st.night} para cerrar el día.`,noche:`Descansa. Nos vemos ${late?'':'mañana '}a las ${st.morning}.`}[now];
   const hero = done
     ? `<div class="focus done"><div class="fic">✓</div><h2 class="mt12">${now==='noche'?'Día cerrado':M.t+': hecho'}</h2>
         <p class="muted mt8">${next}</p></div>`
     : `<div class="focus"><div class="fic">${M.ic}</div>
         <p class="tiny muted mt12">Ahora · ${M.dur}</p><h2 class="mt8">${M.t}</h2><p class="muted mt8">${M.sub}</p>
-        <button class="btn mt24" data-go="${now}">${M.cta}</button></div>`;
+        <button class="btn mt24" data-go="${now}">${getDraft(now)?'Continuar donde lo dejé':M.cta}</button></div>`;
   // Los 3 momentos del día: hecho, ahora, pendiente o para recuperar
   const ORDER=['manana','mediodia','noche'], ni=ORDER.indexOf(now);
   const NAMES={manana:'Mañana',mediodia:'Mediodía',noche:'Noche'};
@@ -711,7 +735,7 @@ function vHoy(){
     <div class="dmbar mt8"><span style="width:${doneN/3*100}%"></span></div>
     <div class="steps3">${ORDER.map((k,i)=>{ const ok=d[k]&&d[k].done, time=st[MOMENTS[k].set];
       const state= ok?'ok': i===ni?'now': i<ni?'miss':'next';
-      const label= ok?'Hecho ✓': state==='now'?'Ahora': state==='miss'?'Recuperar':'Pendiente';
+      const label= ok?'Hecho ✓': state==='now'?'Ahora': state==='miss'?(getDraft(k)?'Continuar':'Recuperar'):'Pendiente';
       return `<${state==='miss'?`button data-go="${k}"`:'div'} class="m3 ${state}"><span class="m3ic">${MOMENTS[k].ic}</span>
         <span class="m3n">${NAMES[k]}</span><span class="m3t">${time}</span><span class="m3s">${label}</span></${state==='miss'?'button':'div'}>`; }).join('<span class="m3line"></span>')}</div>
     ${ORDER.some((k,i)=>i<ni&&!(d[k]&&d[k].done))?`<p class="small muted mt12 center hint">Si se te ha pasado algún momento, todavía puedes registrarlo.</p>`:''}</div>`;
@@ -769,7 +793,7 @@ function resultBlock(r){
 
 /* ---- Mañana ---- */
 function vManana(){
-  const f=S.flow||(S.flow={step:0,answers:[]});
+  const f=openFlow('manana',{step:0,answers:[]});
   if(f.step<Q_MORNING.length) return questionView(Q_MORNING,f,'Inicio del día', f.step===0?`<div class="mb16">${audioBtn('manana_bienvenida','Escucha a Sonia antes de empezar')}</div>`:'');
   const r=f.result;
   const msg = r.light==='rojo'?'Hoy toca cuidarte primero. Empieza por el cuerpo, despacio.'
@@ -786,8 +810,8 @@ function vManana(){
 
 /* ---- Mediodía ---- */
 function vMediodia(){
-  const f=S.flow||(S.flow={step:0,zones:[],light:null});
-  const d=day();
+  const f=openFlow('mediodia',{step:0,zones:[],light:null});
+  const d=day(f.day);
   if(f.step===0) return `${topbar(3,0)}<div class="wrap center">
       <p class="tiny muted">Pausa consciente · 1 de 3</p>
       <h2 class="mt8">Haz una pequeña pausa antes de seguir</h2>
@@ -842,7 +866,7 @@ const ROTATING=[
   {key:'rot:coherencia',t:'Hoy actué desde mi coherencia cuando…',chips:['Dije que no','Prioricé lo importante','Pedí ayuda','Me escuché antes de responder','Respeté mi ritmo','Hoy no lo conseguí, y está bien']},
   {key:'rot:luz',t:'Hoy me llevo…',chips:['Una conversación bonita','Un logro','Un momento de calma','Algo que aprendí','Un gesto de alguien','Un rato en la naturaleza']}
 ];
-const dayOfYear=()=>{const n=new Date(); return Math.floor((n-new Date(n.getFullYear(),0,0))/864e5);};
+const dayOfYear=()=>{const n=today(); return Math.floor((n-new Date(n.getFullYear(),0,0))/864e5);};
 function nightQuestion(d,res){
   const m=d.manana, R=k=>LIGHTS[k].r;
   if(m&&m.light&&res&&R(res.light)>R(m.light)) return {key:'mejora',multi:true,
@@ -870,8 +894,8 @@ function stepHead(label,i,n){ return `<div class="topbar"><button class="back" d
 
 /* ---- Noche ---- */
 function vNoche(){
-  const f=S.flow||(S.flow={step:0,answers:[],main:{chips:[],note:''},emotion:null,park:'',deep:['',''],wantDeep:false});
-  const N=Q_NIGHT.length, d=day();
+  const f=openFlow('noche',{step:0,answers:[],main:{chips:[],note:''},emotion:null,park:'',deep:['',''],wantDeep:false});
+  const N=Q_NIGHT.length, d=day(f.day);
   if(f.step<N) return questionView(Q_NIGHT,f,'Cierre del día');
   if(f.step===N) return `${topbar(0,0)}<div class="wrap">
       <h2>Así terminas el día</h2>
@@ -949,6 +973,9 @@ function noteHtml(n){
   (n.deep||[]).forEach(x=>h+=`<p class="qq">${x.q}</p><p style="margin-top:4px">${esc(x.a)}</p>`);
   return h;
 }
+// Lo escrito dentro de las prácticas (gratitud, límites, palabra del día…)
+const toolNotesOf=x=>Object.entries((x&&x.toolNotes)||{}).filter(([id,t])=>t&&t.trim()&&toolById(id));
+const toolNotesHtml=x=>toolNotesOf(x).map(([id,t])=>`<p class="qq">${toolById(id).t}</p><p style="margin-top:4px;white-space:pre-line">${esc(t.trim())}</p>`).join('');
 const hasNote=n=>n&&n.done&&(n.reflection||n.emotion||n.park||(n.answers&&n.answers.some(a=>a&&a.trim())));
 
 /* ---- Biblioteca: prácticas, vídeos, pódcast y libros ---- */
@@ -1177,8 +1204,6 @@ function sheet(){
     inner=`<div class="row" style="gap:16px;align-items:flex-start"><div class="book" style="width:96px;flex:none;background:${A.c}"><span class="bt" style="font-size:12px">${esc(b.t)}</span>${coverOf(b)?`<img src="${coverOf(b)}" alt="" onerror="this.remove()">`:''}</div>
       <div><h3>${esc(b.t)}</h3><p class="small muted">${esc(b.a)}</p><div class="chips mt8">${b.ar.map(k=>`<span class="pill">${areaOf(k).n}</span>`).join('')}</div></div></div>
       <p class="tiny muted mt16">Por qué lo recomienda Sonia</p><p class="mt8">${fill(b.why)}</p>
-      <div class="card mt16" style="background:var(--arena);box-shadow:none"><p class="tiny muted">Próximamente en esta ficha</p>
-        <p class="small mt8">Presentación · Ideas principales · Cambio de creencias · Aplicación personal</p></div>
       <a class="btn mt16" href="${amazonUrl(b)}" target="_blank" rel="noopener" style="text-decoration:none">Comprar en Amazon</a>`; }
   return `<div class="overlay" data-close><div class="sheet" onclick="event.stopPropagation()"><button class="sheetx" data-close aria-label="Cerrar">${I.cerrar}</button>${inner}</div></div>`;
 }
@@ -1197,14 +1222,14 @@ function vTool(){
       ${AUDIOS['practica_'+t.id]?'':`<button class="btn ghost" id="listen">${I.escuchar} Escuchar guía</button>`}
       <button class="btn ghost" id="timer">${I.reloj} ${t.d} min</button>
     </div>
-    ${AUDIOS['practica_'+t.id]?`<div class="mt16">${audioBtn('practica_'+t.id,'Practica con Sonia')}</div>`:`<p class="small muted mt8 center">La guía de voz es provisional: se sustituirá por los audios grabados del método.</p>`}
+    ${AUDIOS['practica_'+t.id]?`<div class="mt16">${audioBtn('practica_'+t.id,'Practica con Sonia')}</div>`:''}
     <button class="btn mt16" id="toolDone">Lo he hecho</button>
   </div>`;
 }
 
 /* ---- Registro ---- */
 function lastDays(n){
-  const out=[]; const base=new Date();
+  const out=[]; const base=today();
   for(let i=n-1;i>=0;i--){ const d=new Date(base); d.setDate(base.getDate()-i); out.push({k:keyOf(d),date:d,data:DB.days[keyOf(d)]}); }
   return out;
 }
@@ -1256,7 +1281,7 @@ function vRegistro(){
     </div>`;
   } else insights=`<div class="card mt16"><p class="muted">Con unos días más de registro empezarás a ver tus patrones aquí.</p></div>`;
 
-  const notes=days.slice().reverse().filter(x=>x.data&&hasNote(x.data.noche));
+  const notes=days.slice().reverse().filter(x=>x.data&&(hasNote(x.data.noche)||toolNotesOf(x.data).length));
   const emo={}; days.forEach(x=>{const e=x.data&&x.data.noche&&x.data.noche.emotion; if(e) emo[e]=(emo[e]||0)+1;});
   const emoTop=Object.entries(emo).sort((a,b)=>b[1]-a[1]);
   return `<div class="wrap">
@@ -1271,8 +1296,8 @@ function vRegistro(){
     ${emoTop.length?`<div class="card mt16"><h3>Tus emociones</h3><div class="chips mt12">${emoTop.map(([e,n])=>`<span class="chip" style="font-size:${Math.min(20,13+n*1.5)}px">${e} <span class="muted small">${n}</span></span>`).join('')}</div></div>`:''}
     <h3 class="mt32">Mis reflexiones</h3>
     ${notes.length?notes.map(x=>`<details class="note"><summary>${x.date.toLocaleDateString('es-ES',{weekday:'long',day:'numeric',month:'long'})}</summary>
-      ${noteHtml(x.data.noche)}</details>`).join('')
-      :'<p class="muted mt8">Aquí aparecerán tus reflexiones de cada noche.</p>'}
+      ${toolNotesHtml(x.data)}${hasNote(x.data.noche)?noteHtml(x.data.noche):''}</details>`).join('')
+      :'<p class="muted mt8">Aquí aparecerán tus reflexiones de cada noche y lo que escribas en las prácticas.</p>'}
   </div>`;
 }
 
@@ -1332,16 +1357,15 @@ function vAjustes(){
       <div class="setrow"><span>Silenciar en fin de semana</span><label class="switch"><input type="checkbox" id="weekend" ${s.weekendSilent?'checked':''}><span></span></label></div>
       <div class="setrow"><span>Avisos activados</span><label class="switch"><input type="checkbox" id="notif" ${s.notif?'checked':''}><span></span></label></div>
     </div>
-    <p class="small muted mt8">En esta versión de prueba los avisos solo llegan con la app abierta. En la app Android serán notificaciones reales.</p>
+    <p class="small muted mt8">Los avisos solo llegan con la app abierta.</p>
     <h3 class="mt24">Tus datos</h3>
     <div class="card mt8">
       <p class="small muted">Tus reflexiones son privadas y se guardan solo en este dispositivo.</p>
       <button class="btn ghost mt12" id="export">Descargar copia de seguridad</button>
       <label class="btn ghost mt12" style="cursor:pointer">Restaurar copia<input type="file" id="import" accept="application/json" hidden></label>
-      <button class="btn soft mt12" id="demo">Rellenar 14 días de ejemplo</button>
       <button class="btn ghost mt12" id="wipe" style="color:var(--rojo);border-color:var(--rojo)">Borrar todos mis datos</button>
     </div>
-    <p class="quote small">Método Sentir · prototipo v0.1</p>
+    <p class="quote small">Método Sentir</p>
   </div>`;
 }
 
@@ -1367,7 +1391,7 @@ function bind(){
         const ans=Object.fromEntries(Q.map((q,i)=>[q.k,f.answers[i]]));
         if(S.view==='manana'){
           r.tools=toolsFor(r);
-          day().manana={done:true,battery:r.battery,pct:r.pct,light:r.light,weak:r.weak,tools:r.tools,answers:ans,at:Date.now()}; save();
+          day(f.day).manana={done:true,battery:r.battery,pct:r.pct,light:r.light,weak:r.weak,tools:r.tools,answers:ans,at:Date.now()}; save(); clearDraft('manana');
         }
         f.result=r; f.ans=ans;
       }
@@ -1385,14 +1409,14 @@ function bind(){
   on('start','onclick',()=>{ const n=$('#name').value.trim(); if(!n){ toast('Escribe tu nombre para empezar'); return; } DB.profile={name:n,created:Date.now()}; LIBTABS.forEach(([k])=>markLibSeen(k)); save(); go('hoy'); });
   on('name','onkeydown',e=>{ if(e.key==='Enter') $('#start').click(); });
   on('breathStart','onclick',runBreath);
-  on('noonDone','onclick',()=>{ const f=S.flow, d=day(); d.mediodia={done:true,zones:f.zones,light:f.light,answers:f.qa,at:Date.now()}; save(); toast('Pausa registrada. Sigue con suavidad.'); go('hoy',{flow:null}); });
+  on('noonDone','onclick',()=>{ const f=S.flow, d=day(f.day); d.mediodia={done:true,zones:f.zones,light:f.light,answers:f.qa,at:Date.now()}; save(); clearDraft('mediodia'); toast('Pausa registrada. Sigue con suavidad.'); go('hoy',{flow:null}); });
   on('nightDone','onclick',()=>{
-    const f=S.flow, d=day(), r=f.result, qs=deepQs();
+    const f=S.flow, d=day(f.day), r=f.result, qs=deepQs();
     d.noche={done:true,battery:r.battery,pct:r.pct,light:r.light,weak:r.weak,signals:f.ans,
       reflection:{q:f.q.t,key:f.q.key,chips:f.main.chips,note:f.main.note.trim()},
       emotion:f.emotion, park:f.park.trim(),
       deep:f.wantDeep?qs.map((q,i)=>({q,a:f.deep[i].trim()})).filter(x=>x.a):[], at:Date.now()};
-    save(); f.step=Q_NIGHT.length+5; render(); window.scrollTo(0,0);
+    save(); clearDraft('noche'); f.step=Q_NIGHT.length+5; render(); window.scrollTo(0,0);
   });
   document.querySelectorAll('[data-nchip]').forEach(b=>b.onclick=()=>{
     const f=S.flow, c=f.q.chips[+b.dataset.nchip], a=f.main.chips;
@@ -1455,38 +1479,14 @@ function bind(){
   });
   on('import','onchange',e=>{
     const f=e.target.files[0]; if(!f) return; const r=new FileReader();
-    r.onload=()=>{ try{ const d=JSON.parse(r.result); if(!d.days||!d.settings) throw 0; DB=d; save(); toast('Copia restaurada'); render(); }catch(err){ toast('El archivo no es una copia válida'); } };
+    r.onload=()=>{ try{ const d=JSON.parse(r.result); if(!d.days||!d.settings) throw 0; DB=d; save(); writeDrafts({}); toast('Copia restaurada'); render(); }catch(err){ toast('El archivo no es una copia válida'); } };
     r.readAsText(f);
   });
-  on('demo','onclick',()=>{ seedDemo(); toast('Datos de ejemplo añadidos'); go('registro'); });
   on('wipe','onclick',()=>{
     const b=$('#wipe'); if(b.dataset.c!=='1'){ b.dataset.c='1'; b.textContent='Toca otra vez para confirmar'; return; }
     DB={profile:null,settings:{morning:'08:00',noon:'13:30',night:'21:00',weekendSilent:false,notif:false},days:{}}; mem=null;
-    try{ localStorage.removeItem(KEY); }catch(err){} go('welcome');
+    try{ localStorage.removeItem(KEY); localStorage.removeItem(DRAFT_KEY); }catch(err){} go('welcome',{flow:null});
   });
-}
-
-/* ===================== DATOS DE EJEMPLO ===================== */
-function seedDemo(){
-  const L=['rojo','ambar','verde'];
-  const sample=['Paseo corto al sol después de comer.','El correo de la tarde puede esperar.','Cuando dije que no a la reunión extra.','Respirar antes de la llamada difícil.','Una conversación tranquila en la cena.'];
-  for(let i=14;i>=1;i--){
-    const d=new Date(); d.setDate(d.getDate()-i); const k=keyOf(d);
-    if(DB.days[k]&&DB.days[k].manana) continue;
-    const r0=[0,1,1,1,2,2][Math.floor(Math.random()*6)], b0=Math.max(1,Math.min(5,r0+1+Math.round(Math.random()*2)));
-    const light=L[r0], tools=recommend(light,b0);
-    const weakPool=['sueno','mandibula','hombros','mente','respiracion','cuerpo'];
-    const weak=r0<2?[weakPool[i%6],weakPool[(i*3+1)%6]].filter((v,j,a)=>a.indexOf(v)===j):[];
-    const used=tools.slice(0,1+Math.floor(Math.random()*tools.length));
-    const r1=Math.min(2,r0+(Math.random()<.55?1:0)), r2=Math.max(0,Math.min(2,r1+(Math.random()<.3?-1:0)));
-    DB.days[k]={used,toolNotes:{},
-      manana:{done:true,battery:b0,pct:Math.max(10,b0*20-5*Math.floor(Math.random()*3)),light,tools,weak,at:+d},
-      mediodia:Math.random()<.8?{done:true,zones:['Hombros'],light:L[r1],at:+d}:undefined,
-      noche:{done:true,battery:Math.max(1,b0-1+Math.round(Math.random()*2-0.5)),light:L[r2],
-        reflection:{q:ROTATING[i%3].t,key:ROTATING[i%3].key,chips:[ROTATING[i%3].chips[i%5]],note:i%2?sample[i%5]:''},
-        emotion:EMOTIONS[(i*7)%EMOTIONS.length], park:i%3===0?'Responder el correo pendiente':'', parkDone:i%3===0?'suelto':undefined, at:+d}};
-  }
-  save();
 }
 
 /* ===================== RECORDATORIOS (con la app abierta) ===================== */
